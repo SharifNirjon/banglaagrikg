@@ -1,0 +1,5 @@
+{% for m in modes if m != 'slm_oracle' %}
+<div class="card" hx-get="/ask/one?mode={{ m }}&q={{ q|urlencode }}" hx-trigger="load" hx-swap="outerHTML">
+  <h3>{{ MODES[m] }}</h3><span class="muted small">generating… (the small model on CPU can take a minute)</span>
+</div>
+{% endfor %}

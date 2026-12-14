@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Evaluation</h1>
+<form class="card" method="post" action="/eval/start">
+  <div class="cols">
+    <label class="small">run name <input type="text" name="name" placeholder="e.g. pilot-50"></label>
+    <label class="small">question set <select name="set_name">
+      {% for s in sets %}<option value="{{ s.set_name }}">{{ s.set_name }} ({{ s.acc }} accepted / {{ s.usable }} usable)</option>{% endfor %}</select></label>
+    <label class="small">limit (0 = all) <input type="number" name="limit" value="20"></label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    {% for m, label in MODES.items() %}<label class="small"><input type="checkbox" name="modes" value="{{ m }}" {{ 'checked' if m in ['slm_closed','slm_vector','slm_kg','llm_closed'] }}> {{ label }}</label>{% endfor %}
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label class="small"><input type="checkbox" name="judge" value="true"> LLM judge ({{ cfg.JUDGE_MODEL }}) — semantic correctness + unsafe flag</label>
+    <label class="small"><input type="checkbox" name="include_pending" value="true"> include unreviewed (pending) questions</label>
+    <button style="margin-left:auto">Start run</button>
+  </div>
+  <p class="small muted" style="margin:6px 0 0">SLM modes run one at a time (CPU). A 4B model on a VPS CPU needs ~30–120 s per Bengali answer — start small.</p>
+</form>
+<div class="card scroll" style="margin-top:14px">
+<table><tr><th>#</th><th>name</th><th>set</th><th>modes</th><th>status</th><th class="num">progress</th><th>created</th></tr>
+{% for r in runs %}<tr><td><a href="/eval/run/{{ r.id }}">{{ r.id }}</a></td><td><a href="/eval/run/{{ r.id }}">{{ r.name }}</a></td><td>{{ r.set_name }}</td>
+<td class="small">{{ (r.modes|fromjson)|join(', ') }}</td><td><span class="chip {{ 'good' if r.status=='done' else 'bad' if r.status=='failed' else 'warn' }}">{{ r.status }}</span></td>
+<td class="num">{{ r.progress }}/{{ r.total }}</td><td class="small muted">{{ r.created_at }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">no runs yet</td></tr>{% endfor %}</table></div>
+{% endblock %}

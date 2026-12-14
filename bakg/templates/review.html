@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Verify triples <span class="muted small">· {{ user }} has reviewed {{ done }}</span></h1>
+<form class="row small" method="get">
+  <label>queue <select name="mode" onchange="this.form.submit()">
+    <option value="sample" {{ 'selected' if mode=='sample' }}>random sample (unbiased precision)</option>
+    <option value="overlap" {{ 'selected' if mode=='overlap' }}>overlap (reviewed by others → agreement)</option>
+    <option value="gold" {{ 'selected' if mode=='gold' }}>BanglaAgriQA gold triples</option>
+  </select></label>
+  <label>relation <select name="focus" onchange="this.form.submit()"><option value="">any</option>
+    {% for r in RELATIONS %}<option {{ 'selected' if r==focus }}>{{ r }}</option>{% endfor %}</select></label>
+  <span class="muted">Keys: <b>1</b> correct · <b>2</b> incorrect · <b>3</b> edit</span>
+</form>
+
+{% if not t %}
+<div class="card" style="margin-top:14px">Nothing left in this queue for you.</div>
+{% else %}
+<div class="cols" style="margin-top:14px">
+<div class="card">
+  <div class="small muted">triple #{{ t.id }} · {{ t.model }} · evidence match {{ '%.2f'|format(t.confidence or 0) }} · status {{ t.status }}</div>
+  <div class="triple" style="font-size:18px;margin:8px 0">
+    <b>{{ t.head }}</b> <span class="chip">{{ t.head_type }}</span>
+    <span class="rel">— {{ t.relation }} ({{ RELATIONS.get(t.relation, ('',))[0] }}) →</span>
+    <b>{{ t.tail }}</b> <span class="chip">{{ t.tail_type }}</span>
+  </div>
+  {% if quals %}<div class="kv">{% for k,v in quals.items() %}<span class="muted">{{ k }}</span><span>{{ v }}</span>{% endfor %}</div>{% endif %}
+  <h3>Is this triple fully supported by the source text?</h3>
+  <form method="post" action="/review/{{ t.id }}" id="f">
+    <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="focus" value="{{ focus }}">
+    <div class="row">
+      <button name="verdict" value="correct" id="k1">✓ Correct</button>
+      <select name="error_type" id="err" style="width:auto"><option value="">error type…</option>
+        {% for e in TRIPLE_ERRORS %}<option>{{ e }}</option>{% endfor %}</select>
+      <button name="verdict" value="incorrect" class="bad" id="k2">✗ Incorrect</button>
+      <button type="button" class="ghost" id="k3" onclick="document.getElementById('edit').open=true">✎ Edit</button>
+    </div>
+    <input type="text" name="note" placeholder="note (optional)" style="margin-top:8px">
+    <details id="edit" style="margin-top:10px"><summary>Correct the triple, then save as edited</summary>
+      <div class="cols" style="margin-top:8px">
+        <label class="small">head <input type="text" name="head" value="{{ t.head }}"></label>
+        <label class="small">head type <select name="head_type">{% for x in ENTITY_TYPES %}<option {{ 'selected' if x==t.head_type }}>{{x}}</option>{% endfor %}</select></label>
+        <label class="small">relation <select name="relation">{% for x in RELATIONS %}<option {{ 'selected' if x==t.relation }}>{{x}}</option>{% endfor %}</select></label>
+        <label class="small">tail <input type="text" name="tail" value="{{ t.tail }}"></label>
+        <label class="small">tail type <select name="tail_type">{% for x in ENTITY_TYPES %}<option {{ 'selected' if x==t.tail_type }}>{{x}}</option>{% endfor %}</select></label>
+        <label class="small">qualifiers (JSON) <input type="text" name="qualifiers" value='{{ t.qualifiers }}'></label>
+      </div>
+      <div class="row" style="margin-top:8px"><select name="error_type" style="width:auto"><option value="">what was wrong…</option>
+        {% for e in TRIPLE_ERRORS %}<option>{{ e }}</option>{% endfor %}</select>
+        <button name="verdict" value="edited" class="warn">Save as edited</button></div>
+    </details>
+  </form>
+  {% if siblings %}<details style="margin-top:12px"><summary>{{ siblings|length }} other triples from this source</summary>
+    <ul class="small">{% for s in siblings %}<li>{{ s.text }} <span class="muted">({{ s.status }})</span></li>{% endfor %}</ul></details>{% endif %}
+</div>
+<div class="card">
+  <div class="small muted">{{ t.citation }} · node {{ t.node_id }}</div>
+  <h3>Source text <span class="muted small">(evidence highlighted)</span></h3>
+  <div class="ev" id="src">{{ t.fact_text }}</div>
+  <div class="small muted" style="margin-top:6px">claimed evidence: “{{ t.evidence }}”</div>
+</div>
+</div>
+<script>
+(function(){
+  const ev = {{ (t.evidence or '')|tojson }}, el = document.getElementById('src');
+  if (ev && el.textContent.includes(ev)) {
+    const i = el.textContent.indexOf(ev), s = el.textContent;
+    el.innerHTML = '';
+    el.append(s.slice(0,i)); const m = document.createElement('mark'); m.textContent = ev; el.append(m); el.append(s.slice(i+ev.length));
+    m.scrollIntoView({block:'center'});
+  }
+  document.addEventListener('keydown', e => {
+    if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+    if (e.key==='1') document.getElementById('k1').click();
+    if (e.key==='2') { const s=document.getElementById('err'); if(!s.value){s.focus(); return;} document.getElementById('k2').click(); }
+    if (e.key==='3') document.getElementById('k3').click();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

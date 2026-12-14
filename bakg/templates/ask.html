@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Ask &amp; compare</h1>
+<p class="muted small">One question, answered under each experimental condition side by side. Research use only — not agricultural advice.</p>
+<form hx-post="/ask" hx-target="#slots" class="card">
+  <textarea name="q" placeholder="যেমন: ধানের ব্লাস্ট রোগ দমনে কোন ছত্রাকনাশক কত মাত্রায় ব্যবহার করতে হয়?" required>{{ q }}</textarea>
+  <div class="row" style="margin-top:8px">
+    {% for m, label in MODES.items() %}
+    <label class="small"><input type="checkbox" name="modes" value="{{ m }}" {{ 'checked' if m in modes }}> {{ label }}</label>
+    {% endfor %}
+    <button style="margin-left:auto">Ask</button>
+  </div>
+  <p class="small muted" style="margin:6px 0 0">"SLM + oracle fact" only works from the evaluation runner (it needs a gold fact).</p>
+</form>
+<div id="slots" class="cols" style="margin-top:14px"></div>
+{% endblock %}

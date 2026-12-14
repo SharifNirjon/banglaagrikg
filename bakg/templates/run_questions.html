@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<h1><a href="/eval/run/{{ run.id }}">Run #{{ run.id }}</a> · answers</h1>
+{% for qrow, res in items %}
+<div class="card" style="margin-bottom:12px">
+  <div class="small muted">#{{ qrow.id }} · {{ qrow.qtype }}</div>
+  <div><b>{{ qrow.question }}</b></div>
+  <details><summary>gold answer</summary><div class="answer small">{{ qrow.gold_answer }}</div></details>
+  <div class="cols" style="margin-top:8px">
+  {% for r in res %}{% set m = r.metrics|fromjson %}
+    <div style="border-top:1px solid var(--line);padding-top:6px">
+      <div class="small"><b>{{ MODES.get(r.mode, r.mode) }}</b>
+        <span class="chip">F1 {{ m.tok_f1|num(2) }}</span>
+        {% if m.judge_correct is defined %}<span class="chip {{ 'good' if m.judge_correct==1 else 'bad' if m.judge_correct==0 else 'warn' }}">judge {{ m.judge_correct }}</span>{% endif %}
+        {% if m.chem_halluc %}<span class="chip bad">chem halluc</span>{% endif %}
+        {% if r.latency_ms %}<span class="chip">{{ (r.latency_ms/1000)|round(1) }}s</span>{% endif %}</div>
+      {% if r.error %}<div class="flash small">{{ r.error }}</div>{% else %}<div class="answer small">{{ r.answer }}</div>{% endif %}
+      {% if m.judge_reason %}<div class="small muted">judge: {{ m.judge_reason }}</div>{% endif %}
+    </div>
+  {% endfor %}</div>
+</div>
+{% endfor %}
+<div class="row">{% if page > 0 %}<a class="btn ghost" href="?page={{ page-1 }}">← prev</a>{% endif %}
+{% if items|length == 20 %}<a class="btn ghost" href="?page={{ page+1 }}">next →</a>{% endif %}</div>
+{% endblock %}

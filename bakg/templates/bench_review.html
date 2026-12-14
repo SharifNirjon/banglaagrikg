@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Review BanglaAgriQA question</h1>
+{% if not qrow %}<div class="card">No pending drafts left for {{ user }}. Draft more from the dashboard.</div>
+{% else %}
+{% set meta = qrow.meta|fromjson %}
+<div class="cols">
+<div class="card">
+  <div class="small muted">#{{ qrow.id }} · <span class="chip">{{ qrow.qtype }}</span>{% if qrow.safety_critical %}<span class="chip warn">safety-critical</span>{% endif %}
+    {% if meta.style %}<span class="chip">{{ meta.style }}</span>{% endif %} · status {{ qrow.status }}</div>
+  <form method="post" action="/bench/{{ qrow.id }}">
+    <label class="small">question<textarea name="question">{{ qrow.question }}</textarea></label>
+    <label class="small">gold answer<textarea name="answer">{{ qrow.gold_answer }}</textarea></label>
+    <h3>Gold evidence triples</h3>
+    {% for g in gold %}
+    <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" name="gold_ok" value="{{ g.id }}">
+      <span class="triple">{{ g.text }}</span> <span class="chip">{{ g.status }}</span>
+      <div class="muted">{{ g.citation }}</div></label>
+    {% endfor %}
+    <p class="small muted">Tick each triple you confirm is correct (records a triple review too).
+      {% if qrow.qtype in ('multi_hop',) or meta.base_qtype == 'multi_hop' %}Multi-hop check: the question must need <b>both</b> triples and must not name the bridge entity.{% endif %}</p>
+    <input type="text" name="note" placeholder="note (optional)">
+    <div class="row" style="margin-top:8px">
+      <button name="verdict" value="accept">✓ Accept</button>
+      <button name="verdict" value="edited" class="warn">✎ Accept with my edits</button>
+      <button name="verdict" value="reject" class="bad">✗ Reject</button>
+      <a class="btn ghost" href="/bench/review">skip</a>
+    </div>
+  </form>
+</div>
+<div class="card"><h3>Source facts</h3>
+  {% for g in gold %}<div class="small muted">{{ g.citation }}</div><div class="ev" style="margin-bottom:10px">{{ g.fact_text }}</div>{% endfor %}
+</div>
+</div>
+{% endif %}
+{% endblock %}

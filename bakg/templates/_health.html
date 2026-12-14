@@ -1,0 +1,4 @@
+<span class="chip {{ 'good' if h.openai else 'bad' }}">OpenAI {{ 'ok' if h.openai else 'error' }}</span>
+<span class="chip {{ 'good' if h.slm else 'bad' }}">SLM {{ 'ok' if h.slm else 'unavailable' }}</span>
+{% if h.slm_detail %}<span class="muted">{{ h.slm_detail }}</span>{% endif %}
+{% if h.openai_detail %}<div class="muted">{{ h.openai_detail }}</div>{% endif %}

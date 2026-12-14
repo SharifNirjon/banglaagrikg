@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}BanglaAgriKG{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body>
+<header><div class="in">
+  <a class="brand" href="/">BanglaAgriKG</a>
+  {% set p = request.url.path %}
+  <nav>
+    <a href="/" class="{{ 'on' if p == '/' }}">Dashboard</a>
+    <a href="/ask" class="{{ 'on' if p.startswith('/ask') }}">Ask &amp; compare</a>
+    <a href="/kg" class="{{ 'on' if p.startswith('/kg') }}">Knowledge graph</a>
+    <a href="/review" class="{{ 'on' if p == '/review' }}">Verify triples</a>
+    <a href="/bench" class="{{ 'on' if p.startswith('/bench') }}">BanglaAgriQA</a>
+    <a href="/eval" class="{{ 'on' if p.startswith('/eval') }}">Evaluation</a>
+    <a href="/review/stats" class="{{ 'on' if p == '/review/stats' }}">Agreement</a>
+  </nav>
+</div></header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

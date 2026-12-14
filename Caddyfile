@@ -1,0 +1,11 @@
+# Replace with your domain (an A record pointing at the VPS IP). Caddy gets the HTTPS certificate itself.
+# Without a domain, use ":80" instead (plain HTTP, then the basic-auth password travels unencrypted).
+your-domain.example.com {
+	encode gzip
+	reverse_proxy app:8000 {
+		# long SLM generations on CPU
+		transport http {
+			read_timeout 15m
+		}
+	}
+}

@@ -1,0 +1,20 @@
+# For a VPS that already runs Caddy (in Docker) and Ollama (natively on 127.0.0.1:11434).
+# The app uses the host network so it can reach the native Ollama, and binds ONLY to the
+# Docker bridge gateway of the Caddy network (not public), so only that Caddy can reach it.
+#   BAKG_BIND = gateway IP of the Caddy container's network (docker network inspect <net>)
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    mem_limit: 3g   # never starve the other services on the shared VPS
+    network_mode: host
+    env_file: .env
+    environment:
+      SLM_BACKEND: ollama
+      SLM_BASE_URL: http://127.0.0.1:11434
+    volumes:
+      - ./data:/app/data
+      - ./.cache:/app/.cache
+    command: ["python", "-m", "uvicorn", "bakg.web:app", "--host", "${BAKG_BIND:-172.18.0.1}",
+              "--port", "${BAKG_PORT:-8090}", "--workers", "1", "--proxy-headers",
+              "--forwarded-allow-ips", "*"]

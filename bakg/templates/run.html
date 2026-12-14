@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Run #{{ run.id }} · {{ run.name }}</h1>
+<div class="cols">
+  <div class="card">
+    <div hx-get="/eval/run/{{ run.id }}/progress" hx-trigger="load" hx-swap="innerHTML"></div>
+    <div class="row" style="margin-top:10px">
+      <a class="btn ghost" href="/eval/run/{{ run.id }}/csv">Download CSV</a>
+      <a class="btn ghost" href="/eval/run/{{ run.id }}/questions">Browse answers</a>
+      <a class="btn ghost" href="?by={{ 'qtype' if by=='mode' else 'mode' }}">group by {{ 'mode × type' if by=='mode' else 'mode' }}</a>
+      {% if run.status in ('running','queued') %}<form method="post" action="/eval/run/{{ run.id }}/cancel"><button class="bad">Cancel</button></form>
+      {% else %}<form method="post" action="/eval/run/{{ run.id }}/resume"><button class="ghost">Resume / retry errors</button></form>{% endif %}
+      <a class="btn ghost" href="/eval/run/{{ run.id }}?by={{ by }}">Refresh</a>
+    </div>
+  </div>
+  <div class="card small"><div class="kv">
+    <span class="muted">set</span><span>{{ run.set_name }} ({{ cfg.question_ids|length }} questions)</span>
+    <span class="muted">SLM</span><span>{{ cfg.slm_model }} ({{ cfg.slm_backend }})</span>
+    <span class="muted">LLM</span><span>{{ cfg.llm_model }}</span>
+    <span class="muted">retrieval</span><span>{{ cfg.embed }} · chunks {{ cfg.top_k_chunks }} · triples {{ cfg.top_k_triples }} · hops {{ cfg.kg_hops }} · {{ cfg.kg_filter }} ({{ cfg.triples_in_kg }} triples)</span>
+    <span class="muted">judge</span><span>{{ 'on' if cfg.use_judge else 'off' }}</span>
+  </div></div>
+</div>
+<div class="card scroll" style="margin-top:14px">
+<table>
+<tr><th>mode</th>{% if by!='mode' %}<th>type</th>{% endif %}<th class="num">n</th><th class="num">tok F1</th><th class="num">judge ✓</th>
+<th class="num">chem F1</th><th class="num">chem halluc</th><th class="num">unsupported chem</th><th class="num">abstain</th>
+<th class="num">gold fact hit</th><th class="num">triple recall</th><th class="num">p50 s</th><th class="num">p95 s</th><th class="num">out tok</th><th class="num">$ / q</th><th class="num">err</th></tr>
+{% for a in agg %}<tr>
+<td>{{ MODES.get(a.mode, a.mode) }}</td>{% if by!='mode' %}<td>{{ a.qtype }}</td>{% endif %}<td class="num">{{ a.n }}</td>
+<td class="num">{{ a.tok_f1|num }}</td><td class="num" title="n={{ a.judge_correct_n }}">{{ a.judge_correct|pct }}</td>
+<td class="num" title="n={{ a.chem_f1_n }}">{{ a.chem_f1|num }}</td><td class="num">{{ a.chem_halluc|pct }}</td><td class="num">{{ a.chem_unsupported|pct }}</td>
+<td class="num">{{ a.abstain|pct }}</td><td class="num">{{ a.fact_hit|pct }}</td><td class="num">{{ a.triple_recall|pct }}</td>
+<td class="num">{{ a.lat_p50_s if a.lat_p50_s is not none else '–' }}</td><td class="num">{{ a.lat_p95_s if a.lat_p95_s is not none else '–' }}</td>
+<td class="num">{{ a.out_tokens if a.out_tokens is not none else '–' }}</td><td class="num">{{ '%.5f'|format(a.cost_per_q) if a.cost_per_q is not none else '–' }}</td>
+<td class="num">{{ a.errors }}</td></tr>
+{% else %}<tr><td colspan="16" class="muted">no results yet</td></tr>{% endfor %}
+</table></div>
+<p class="small muted">chem halluc = answer names a chemical outside the gold trace (KrishokChat definition). unsupported chem = chemical in neither gold nor retrieved evidence (generator invention).
+ Token-F1 penalises correct paraphrases against long verbatim golds — prefer the judge column for answer correctness. $ is blank until PRICES_JSON is set.</p>
+{% endblock %}

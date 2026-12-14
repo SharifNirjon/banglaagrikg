@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ e.name }} <span class="chip">{{ e.type }}</span></h1>
+<p class="small muted">aliases: {{ (e.aliases|fromjson)|join(', ') }}</p>
+<div id="graph"></div>
+<div class="card scroll" style="margin-top:14px">
+<table><tr><th>triple</th><th>status</th><th>source</th></tr>
+{% for t in trs %}<tr>
+  <td class="triple"><a href="/kg/entity/{{ t.head_id }}">{{ t.head }}</a> <span class="rel">{{ RELATIONS.get(t.relation, (t.relation,))[0] }}</span>
+      <a href="/kg/entity/{{ t.tail_id }}">{{ t.tail }}</a>
+      {% set qs = t.qualifiers|fromjson %}{% if qs %}<div class="small muted">{% for k,v in qs.items() %}{{k}}: {{v}}; {% endfor %}</div>{% endif %}</td>
+  <td><span class="chip {{ 'good' if t.status=='accepted' else 'bad' if t.status=='rejected' }}">{{ t.status }}</span></td>
+  <td class="small muted">{{ t.citation }}</td></tr>{% endfor %}
+</table></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
+<script>
+const g = {{ graph|tojson }};
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const ink = dark ? '#e6ebe7' : '#1d2320';
+const colors = {Crop:'#5fb683',Variety:'#8fd19e',Disease:'#e07a5f',Pest:'#d4a24c',Pathogen:'#c26e8a',Chemical:'#6b8fd6',
+  Fertilizer:'#4fa3a5',Nutrient:'#7fc4c6',Symptom:'#b79cd9',Practice:'#9aa59e',Season:'#e3c565',Region:'#a7b86a'};
+const nodes = new vis.DataSet(g.nodes.map(n => ({id:n.id, label:n.label.length>28?n.label.slice(0,27)+'…':n.label,
+  title:`${n.label} (${n.type})`, color: colors[n.type]||'#b0b8b2', font:{color:ink, face:'Noto Sans Bengali'},
+  shape: n.center ? 'box' : 'dot', size: 12})));
+const edges = new vis.DataSet(g.edges.map(e => ({from:e.from, to:e.to, label:e.label, arrows:'to',
+  font:{size:10, color:ink, strokeWidth:0, face:'Noto Sans Bengali'}, dashes: e.status==='pending',
+  color:{color: e.status==='rejected' ? '#b3261e' : '#8a948e'}})));
+const net = new vis.Network(document.getElementById('graph'), {nodes, edges},
+  {physics:{stabilization:{iterations:150}, barnesHut:{springLength:140}}, interaction:{hover:true}});
+net.on('doubleClick', p => { if (p.nodes.length) location.href = '/kg/entity/' + p.nodes[0]; });
+</script>
+<p class="small muted">Dashed edges = not yet human-verified. Double-click a node to open it.</p>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% for k, j in jobs.items() %}
+<div class="small"><b>{{ k }}</b>: <span class="chip {{ 'good' if j.status=='done' else 'bad' if j.status=='failed' else 'warn' }}">{{ j.status }}</span>
+ {{ j.progress }} {% if j.result %}<code style="white-space:pre-wrap">{{ j.result }}</code>{% endif %}</div>
+{% else %}<div class="small muted">no jobs started in this server session</div>{% endfor %}

@@ -1,0 +1,20 @@
+<div class="card">
+  <h3>{{ MODES.get(r.mode, r.mode) }} {% if r.model %}<span class="muted small">· {{ r.model }}</span>{% endif %}</h3>
+  {% if error %}<div class="flash">{{ error }}</div>{% else %}
+  <div class="answer">{{ r.answer }}</div>
+  <div class="small" style="margin-top:8px">
+    <span class="chip">{{ (r.latency_ms/1000)|round(1) }} s</span>
+    <span class="chip">{{ r.prompt_tokens }} in / {{ r.completion_tokens }} out tok</span>
+    {% if r.cost is not none %}<span class="chip">${{ '%.5f'|format(r.cost) }}</span>{% endif %}
+    {% for c, ok in r.chems %}<span class="chip {{ 'good' if ok else 'bad' }}" title="{{ 'present in retrieved evidence' if ok else 'NOT in retrieved evidence' }}">⚗ {{ c }}</span>{% endfor %}
+  </div>
+  {% if r.linked_names %}<div class="small muted" style="margin-top:4px">linked entities: {{ r.linked_names|join(', ') }}</div>{% endif %}
+  {% if r.hits %}
+  <details style="margin-top:8px"><summary>{{ r.hits|length }} retrieved {{ 'triples' if r.hits[0].kind=='triple' else 'chunks' }}</summary>
+    <ol class="hits">{% for h in r.hits %}
+      <li>{{ h.text if h.kind=='triple' else h.text[:400] }} <span class="muted">({{ '%.3f'|format(h.score) }}{% if h.extra.path %}, path{% endif %}{% if h.extra.status %}, {{ h.extra.status }}{% endif %})</span>
+        <div class="muted">{{ h.citation }}</div></li>
+    {% endfor %}</ol>
+  </details>{% endif %}
+  {% endif %}
+</div>

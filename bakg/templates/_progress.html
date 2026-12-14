@@ -1,0 +1,6 @@
+<div {% if run.status in ('running','queued') %}hx-get="/eval/run/{{ run.id }}/progress" hx-trigger="every 4s" hx-swap="outerHTML"{% endif %}>
+  <span class="chip {{ 'good' if run.status=='done' else 'bad' if run.status=='failed' else 'warn' }}">{{ run.status }}</span>
+  {{ run.progress }}/{{ run.total }}
+  <div class="bar" style="margin-top:4px"><div style="width:{{ (100*run.progress/(run.total or 1))|round(1) }}%"></div></div>
+  {% if run.error %}<pre class="ev small">{{ run.error }}</pre>{% endif %}
+</div>

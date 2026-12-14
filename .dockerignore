@@ -1,0 +1,7 @@
+.venv
+.cache
+data
+ollama
+caddy_data
+.env
+**/__pycache__

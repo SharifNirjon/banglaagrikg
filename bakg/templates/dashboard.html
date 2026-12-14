@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <div class="card"><div class="muted small">Source facts (KrishokChat nodes)</div>
+    <div class="stat">{{ s.facts }} <small>{{ s.extracted }} extracted</small></div>
+    <div class="bar"><div style="width:{{ (100*s.extracted/(s.facts or 1))|round(1) }}%"></div></div></div>
+  <div class="card"><div class="muted small">Entities</div><div class="stat">{{ s.entities }}</div></div>
+  <div class="card"><div class="muted small">Triples</div><div class="stat">{{ s.triples }}</div>
+    <div class="small">{% for k,v in s.status.items() %}<span class="chip {{ 'good' if k=='accepted' else 'bad' if k=='rejected' }}">{{k}} {{v}}</span>{% endfor %}</div></div>
+  <div class="card"><div class="muted small">Human reviews</div><div class="stat">{{ s.reviews }}</div>
+    <a class="small" href="/review/stats">extraction precision &amp; agreement →</a></div>
+</div>
+
+<div class="cols" style="margin-top:14px">
+  <div class="card">
+    <h3>System status</h3>
+    <div hx-get="/health" hx-trigger="load" class="small"><span class="muted">checking…</span></div>
+    <div class="kv" style="margin-top:8px">
+      <span class="muted">Small LM</span><span>{{ cfg.SLM_MODEL }} via {{ cfg.SLM_BACKEND }} @ {{ cfg.SLM_BASE_URL }}</span>
+      <span class="muted">Large LLM</span><span>{{ cfg.LLM_MODEL }}</span>
+      <span class="muted">Extraction</span><span>{{ cfg.EXTRACT_MODEL }}</span>
+      <span class="muted">Embeddings</span><span>{{ cfg.EMBED_BACKEND }}: {{ cfg.EMBED_MODEL }}</span>
+      <span class="muted">KG filter</span><span>{{ cfg.KG_TRIPLE_FILTER }} · top-{{ cfg.TOP_K_TRIPLES }} triples · {{ cfg.KG_HOPS }} hops</span>
+      <span class="muted">Index</span><span>{{ 'built' if s.index_built else 'not built' }}</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Pipeline jobs</h3>
+    <form method="post" action="/jobs/setup" class="row"><button class="ghost">1 · Download &amp; ingest KrishokChat</button></form>
+    <form method="post" action="/jobs/extract" class="row" style="margin-top:8px">
+      <button>2 · Extract triples</button>
+      <label class="small">limit <input type="number" name="limit" value="50" style="width:90px"></label>
+      <label class="small">workers <input type="number" name="workers" value="8" style="width:70px"></label>
+      <span class="small muted">0 = all remaining</span>
+    </form>
+    <form method="post" action="/jobs/index" class="row" style="margin-top:8px"><button>3 · Build retrieval index</button>
+      <span class="small muted">re-run after each extraction batch</span></form>
+    <form method="post" action="/jobs/generate" class="row" style="margin-top:8px">
+      <button>4 · Draft BanglaAgriQA</button>
+      <label class="small">single <input type="number" name="n_single" value="20" style="width:70px"></label>
+      <label class="small">multi-hop <input type="number" name="n_multi" value="20" style="width:70px"></label>
+      <label class="small">code-mixed <input type="number" name="n_mixed" value="10" style="width:70px"></label>
+    </form>
+    <div hx-get="/jobs" hx-trigger="load, every 3s" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="cols" style="margin-top:14px">
+  <div class="card"><h3>Question sets</h3>
+    <table><tr><th>set</th><th>status</th><th class="num">n</th></tr>
+    {% for r in s.sets %}<tr><td><a href="/bench?set_name={{r.set_name}}">{{ r.set_name }}</a></td><td>{{ r.status }}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}
+    </table></div>
+  <div class="card"><h3>Relations</h3>
+    <table>{% for r in s.rel %}<tr><td>{{ r.relation }} <span class="muted small">{{ RELATIONS.get(r.relation, ('',))[0] }}</span></td><td class="num">{{ r.n }}</td></tr>{% endfor %}</table></div>
+  <div class="card"><h3>Entity types</h3>
+    <table>{% for r in s.types %}<tr><td><a href="/kg?etype={{ r.type }}">{{ r.type }}</a></td><td class="num">{{ r.n }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Extraction quality &amp; agreement <span class="muted small">(RQ1)</span></h1>
+<div class="grid">
+  <div class="card"><div class="muted small">Triples reviewed</div><div class="stat">{{ s.reviewed }} <small>of {{ s.total }}</small></div></div>
+  <div class="card"><div class="muted small">LLM extraction precision (strict)</div><div class="stat">{{ s.precision_strict|pct }}</div>
+    <div class="small muted">first review per triple marked "correct"</div></div>
+  <div class="card"><div class="muted small">Precision (lenient: correct + edited)</div><div class="stat">{{ s.precision_lenient|pct }}</div></div>
+  <div class="card"><div class="muted small">Fleiss' κ (triples)</div><div class="stat">{{ s.fleiss|num }}</div>
+    <div class="small muted">{{ s.multi_n }} triples with ≥2 reviews</div></div>
+</div>
+<p class="small muted">Precision is unbiased only for triples reviewed in the <i>random sample</i> queue; gold-triple reviews are a targeted subset.</p>
+<div class="cols">
+  <div class="card"><h3>Pairwise Cohen's κ</h3>
+    <table><tr><th>annotators</th><th class="num">n</th><th class="num">agree</th><th class="num">κ</th></tr>
+    {% for p in s.pairs %}<tr><td>{{ p.a }} × {{ p.b }}</td><td class="num">{{ p.n }}</td><td class="num">{{ p.agree|pct }}</td><td class="num">{{ p.kappa|num }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">needs ≥2 annotators on the same triples (use the "overlap" queue)</td></tr>{% endfor %}</table></div>
+  <div class="card"><h3>Error taxonomy</h3>
+    <table>{% for e, n in s.errors %}<tr><td>{{ e }}</td><td class="num">{{ n }}</td></tr>{% else %}<tr><td class="muted">none yet</td></tr>{% endfor %}</table></div>
+  <div class="card"><h3>By relation (reviewed triples)</h3>
+    <table><tr><th>relation</th><th class="num">n</th><th class="num">accepted</th><th class="num">rejected</th></tr>
+    {% for r in s.per_relation %}<tr><td>{{ r.relation }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.acc }}</td><td class="num">{{ r.rej }}</td></tr>{% endfor %}</table></div>
+  <div class="card"><h3>BanglaAgriQA question review</h3>
+    <p class="small">Fleiss' κ: <b>{{ qs.fleiss|num }}</b> over {{ qs.multi_n }} questions with ≥2 reviews</p>
+    <table><tr><th>type</th><th>status</th><th class="num">n</th></tr>
+    {% for r in qs.counts %}<tr><td>{{ r.qtype }}</td><td>{{ r.status }}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

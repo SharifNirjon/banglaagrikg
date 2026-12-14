@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Knowledge graph</h1>
+<form class="row card" method="get">
+  <input class="grow" type="text" name="q" value="{{ q }}" placeholder="search entity (Bengali or English)">
+  <select name="etype"><option value="">all types</option>
+    {% for t in ENTITY_TYPES %}<option {{ 'selected' if t==etype }}>{{ t }}</option>{% endfor %}</select>
+  <button>Search</button>
+</form>
+<div class="card scroll" style="margin-top:14px">
+<table><tr><th>entity</th><th>type</th><th>aliases</th><th class="num">degree</th></tr>
+{% for e in ents %}<tr><td><a href="/kg/entity/{{ e.id }}">{{ e.name }}</a></td><td>{{ e.type }}</td>
+<td class="small muted">{{ (e.aliases|fromjson)|join(', ') if e.aliases }}</td><td class="num">{{ e.deg }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">no entities yet — run extraction from the dashboard</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

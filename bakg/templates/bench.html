@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Question sets <a class="btn" style="font-size:13px;margin-left:10px" href="/bench/review">Review BanglaAgriQA drafts →</a></h1>
+<form class="row card small" method="get">
+  <label>set <select name="set_name" onchange="this.form.submit()">{% for s in sets %}<option {{ 'selected' if s==set_name }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>status <select name="status" onchange="this.form.submit()"><option value="">any</option>
+    {% for s in ['pending','accepted','rejected'] %}<option {{ 'selected' if s==status }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>type <select name="qtype" onchange="this.form.submit()"><option value="">any</option>
+    {% for s in ['single_hop','multi_hop','code_mixed','general','treatment','farmer'] %}<option {{ 'selected' if s==qtype }}>{{ s }}</option>{% endfor %}</select></label>
+  <span class="muted">{{ total }} questions</span>
+</form>
+<div class="card scroll" style="margin-top:14px">
+<table><tr><th>#</th><th>type</th><th>question</th><th>gold answer</th><th>status</th></tr>
+{% for r in rows %}<tr>
+  <td><a href="/bench/review?qid={{ r.id }}">{{ r.id }}</a></td>
+  <td><span class="chip">{{ r.qtype }}</span>{% if r.safety_critical %}<span class="chip warn">safety</span>{% endif %}</td>
+  <td>{{ r.question }}</td><td class="small">{{ r.gold_answer[:220] }}{{ '…' if r.gold_answer|length > 220 }}</td>
+  <td><span class="chip {{ 'good' if r.status=='accepted' else 'bad' if r.status=='rejected' }}">{{ r.status }}</span></td></tr>
+{% else %}<tr><td colspan="5" class="muted">none — draft questions from the dashboard</td></tr>{% endfor %}
+</table></div>
+<div class="row" style="margin-top:10px">
+  {% if page > 0 %}<a class="btn ghost" href="?set_name={{set_name}}&status={{status}}&qtype={{qtype}}&page={{page-1}}">← prev</a>{% endif %}
+  {% if (page+1)*50 < total %}<a class="btn ghost" href="?set_name={{set_name}}&status={{status}}&qtype={{qtype}}&page={{page+1}}">next →</a>{% endif %}
+</div>
+{% endblock %}
